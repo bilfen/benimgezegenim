@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Benim Gezegenim - Uzay Gemisi Tasarımı</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            overflow: hidden;
+            background-color: #0b0e14;
+            user-select: none;
+        }
+        h1 { font-family: 'Fredoka One', cursive; }
+
+        .space-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            transition: background 0.5s ease;
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Yıldız Animasyonu */
+        .stars {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: transparent url('https://www.transparenttextures.com/patterns/stardust.png') repeat;
+            animation: move-stars 100s linear infinite;
+            opacity: 0.5;
+        }
+
+        @keyframes move-stars {
+            from { background-position: 0 0; }
+            to { background-position: 1000px 1000px; }
+        }
+
+        .tool-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .canvas-container {
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .color-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid white;
+            transition: transform 0.2s;
+        }
+        .color-dot:hover { transform: scale(1.2); }
+        .color-dot.active { transform: scale(1.3); border-color: #ffde59; }
+
+        .part-item {
+            cursor: pointer;
+            transition: transform 0.2s;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 5px;
+        }
+        .part-item:hover { transform: scale(1.1); background: rgba(255, 255, 255, 0.3); }
+
+        /* Scrollbar Gizleme */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Uçuş Animasyonu */
+        .fly-away {
+            animation: flyUp 3s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+            pointer-events: none;
+        }
+
+        @keyframes flyUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            20% { transform: translateY(30px) scale(0.95); opacity: 1; }
+            100% { transform: translateY(-150vh) scale(0.3); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Başlangıç Ekranı -->
+    <div id="startScreen" class="fixed inset-0 z-[100] bg-[#0b0e14] flex flex-col items-center justify-center space-y-8 transition-opacity duration-500">
+        <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-50" style="animation: move-stars 100s linear infinite;"></div>
+        
+        <h1 class="text-5xl md:text-7xl text-yellow-400 drop-shadow-[0_0_15px_rgba(250,204,21,0.8)] z-10 text-center px-4">🪐 Benim Gezegenim</h1>
+        <p class="text-xl md:text-2xl text-white/90 z-10 text-center max-w-2xl px-4">Kendi uzay gemini tasarla, parçaları birleştir ve uzayın derinliklerine fırlat!</p>
+        <button onclick="startActivity()" class="z-10 px-10 py-5 bg-yellow-400 text-black text-3xl rounded-full font-bold hover:bg-yellow-300 hover:scale-110 transition-transform shadow-[0_0_30px_rgba(250,204,21,0.6)]">Etkinliğe Başla ✨</button>
+        
+        <!-- Buton Altı Logo -->
+        <img src="https://lh3.googleusercontent.com/d/1ON6jbJ9mJI3ACyo_xKbsPrpaCU74nTvl" alt="Logo" class="z-20 w-32 md:w-48 h-auto drop-shadow-xl object-contain pointer-events-none mt-4">
+    </div>
+
+    <div id="spaceBg" class="space-bg" style="background-image: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%);">
+        <div class="stars"></div>
+    </div>
+
+    <!-- Üst Panel: Başlık ve İsim -->
+    <header class="fixed top-4 left-0 w-full flex justify-center items-center px-2 z-10 pointer-events-none">
+        <div class="flex flex-wrap items-center justify-center gap-2 md:gap-4 pointer-events-auto bg-black/30 backdrop-blur-md p-2 md:p-3 rounded-3xl border border-white/10 shadow-lg max-w-full">
+            <h1 class="text-lg md:text-2xl text-yellow-400 drop-shadow-lg whitespace-nowrap">🪐 Benim Gezegenim</h1>
+            <input type="text" id="shipName" placeholder="Uzay Gemine İsim Ver..." 
+                   class="bg-white/20 border-2 border-white/30 rounded-full px-3 py-1 text-xs md:text-sm outline-none focus:border-yellow-400 transition-all text-white placeholder-white/60 w-32 sm:w-40 md:w-48">
+            <div class="flex gap-1 sm:gap-2 justify-center">
+                <button onclick="undo()" class="tool-card px-2 sm:px-3 md:px-4 py-1 hover:bg-white/30 transition text-xs md:text-sm whitespace-nowrap">↩️ Geri</button>
+                <button onclick="clearCanvas()" class="tool-card px-2 sm:px-3 md:px-4 py-1 bg-red-500/50 hover:bg-red-500/70 transition text-xs md:text-sm whitespace-nowrap">🗑️ Temizle</button>
+                <button onclick="flyShip()" class="tool-card px-2 sm:px-3 md:px-4 py-1 bg-blue-500/50 hover:bg-blue-500/70 transition text-xs md:text-sm whitespace-nowrap">🚀 Uçur!</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana Çizim Alanı -->
+    <main class="w-screen h-screen flex items-center justify-center">
+        <div class="canvas-container relative" id="container">
+            <canvas id="mainCanvas"></canvas>
+        </div>
+    </main>
+
+    <!-- Sol Panel: Araçlar -->
+    <aside class="fixed left-2 md:left-4 top-[15%] md:top-1/2 md:-translate-y-1/2 flex flex-col gap-2 md:gap-4 z-40 max-h-[80vh] overflow-y-auto no-scrollbar w-[85px] md:w-auto transform origin-top-left">
+        <div class="tool-card p-2 md:p-4 flex flex-col gap-2 md:gap-3">
+            <p class="text-center text-[10px] md:text-xs font-bold uppercase tracking-widest text-yellow-300">Araçlar</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-1 md:gap-2">
+                <button onclick="setTool('pencil')" id="btnPencil" class="tool-card p-2 active bg-white/40 text-[10px] md:text-sm flex flex-col items-center"><span>✏️</span><span class="hidden md:inline">Kalem</span></button>
+                <button onclick="setTool('eraser')" id="btnEraser" class="tool-card p-2 text-[10px] md:text-sm flex flex-col items-center"><span>🧽</span><span class="hidden md:inline">Silgi</span></button>
+                <button onclick="setTool('select')" id="btnSelect" class="tool-card p-2 text-[10px] md:text-sm flex flex-col items-center"><span>👆</span><span class="hidden md:inline">Seç</span></button>
+            </div>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-1 md:gap-2 mt-1 md:mt-2">
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px] active" style="background-color: #ffffff;" onclick="setColor('#ffffff', this)"></div>
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #cccccc;" onclick="setColor('#cccccc', this)"></div>
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #808080;" onclick="setColor('#808080', this)"></div>
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #000000;" onclick="setColor('#000000', this)"></div>
+                
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #ff3333;" onclick="setColor('#ff3333', this)"></div>
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #ff9900;" onclick="setColor('#ff9900', this)"></div>
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #ffff33;" onclick="setColor('#ffff33', this)"></div>
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #33ff33;" onclick="setColor('#33ff33', this)"></div>
+                
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #00ffff;" onclick="setColor('#00ffff', this)"></div>
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #3333ff;" onclick="setColor('#3333ff', this)"></div>
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #800080;" onclick="setColor('#800080', this)"></div>
+                <div class="color-dot w-5 h-5 md:w-[30px] md:h-[30px]" style="background-color: #ff33ff;" onclick="setColor('#ff33ff', this)"></div>
+            </div>
+
+            <div class="mt-1 md:mt-2">
+                <p class="text-center text-[8px] md:text-[10px] mb-1">Boyut</p>
+                <input type="range" id="brushSize" min="2" max="50" value="5" class="w-full">
+            </div>
+        </div>
+
+        <div class="tool-card p-2 md:p-4 hidden sm:block">
+            <p class="text-center text-[10px] md:text-xs font-bold uppercase tracking-widest text-yellow-300 mb-2">Manzara</p>
+            <div class="flex flex-col gap-1 md:gap-2">
+                <button onclick="changeBg('space')" class="text-[10px] md:text-sm py-1 hover:text-yellow-300">🌌 Uzay</button>
+                <button onclick="changeBg('earth')" class="text-[10px] md:text-sm py-1 hover:text-blue-400">🌍 Dünya</button>
+                <button onclick="changeBg('mars')" class="text-[10px] md:text-sm py-1 hover:text-red-400">🔴 Mars</button>
+                <button onclick="changeBg('saturn')" class="text-[10px] md:text-sm py-1 hover:text-orange-300">🪐 Satürn</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Sağ Panel: Parçalar ve Stickerlar -->
+    <aside class="fixed right-2 md:right-4 top-[15%] md:top-1/2 md:-translate-y-1/2 flex flex-col gap-2 md:gap-4 z-40 w-[100px] md:w-48 max-h-[80vh] overflow-y-auto no-scrollbar">
+        <div class="tool-card p-2 md:p-4">
+            <p class="text-center text-[10px] md:text-xs font-bold uppercase tracking-widest text-yellow-300 mb-1">Parça Boyutu</p>
+            <input type="range" id="stickerSize" min="20" max="200" value="60" class="w-full mb-2 md:mb-4">
+            
+            <p class="text-center text-[10px] md:text-xs font-bold uppercase tracking-widest text-yellow-300 mb-2 md:mb-3">Parçalar</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-1 md:gap-2" id="partsList">
+                <!-- Parçalar JS ile eklenecek -->
+            </div>
+        </div>
+
+        <div class="tool-card p-2 md:p-4">
+            <p class="text-center text-[10px] md:text-xs font-bold uppercase tracking-widest text-yellow-300 mb-2 md:mb-3">Stickerlar</p>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-1 md:gap-2 text-xl md:text-2xl text-center" id="stickersList">
+                <div class="part-item" onclick="setSticker('👨‍🚀')">👨‍🚀</div>
+                <div class="part-item" onclick="setSticker('🌞')">🌞</div>
+                <div class="part-item" onclick="setSticker('🤖')">🤖</div>
+                <div class="part-item" onclick="setSticker('🌠')">🌠</div>
+                <div class="part-item" onclick="setSticker('🛰️')">🛰️</div>
+                <div class="part-item" onclick="setSticker('☄️')">☄️</div>
+                <div class="part-item" onclick="setSticker('⭐')">⭐</div>
+                <div class="part-item" onclick="setSticker('🌙')">🌙</div>
+                <div class="part-item" onclick="setSticker('🪐')">🪐</div>
+                <div class="part-item" onclick="setSticker('✨')">✨</div>
+                <div class="part-item" onclick="setSticker('🔭')">🔭</div>
+                <div class="part-item" onclick="setSticker('🚩')">🚩</div>
+            </div>
+        </div>
+    </aside>
+
+    <div id="messageBox" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-yellow-400 text-black px-6 py-2 rounded-full font-bold shadow-2xl scale-0 transition-transform z-50">
+        Mesaj buraya gelecek!
+    </div>
+
+    <!-- Aktif Sticker Editörü (Sürükle/Boyutlandır) -->
+    <div id="stickerEditor" class="hidden fixed border-2 border-dashed border-blue-400 select-none z-[60] rounded-lg p-2" style="touch-action: none; transform: translate(-50%, -50%);">
+        <div id="stickerEditorContent" class="flex items-center justify-center pointer-events-none" style="line-height: 1;"></div>
+        
+        <div id="moveHandle" class="absolute inset-0 cursor-move"></div>
+        
+        <div id="cancelHandle" class="absolute -top-4 -left-4 w-8 h-8 bg-red-500 rounded-full cursor-pointer flex items-center justify-center text-white shadow-md border-2 border-white hover:bg-red-400 hover:scale-110 transition-transform z-10 text-xs">✖️</div>
+        
+        <div id="stampHandle" class="absolute -top-4 -right-4 w-8 h-8 bg-green-500 rounded-full cursor-pointer flex items-center justify-center text-white shadow-md border-2 border-white hover:bg-green-400 hover:scale-110 transition-transform z-10 text-xs">✔️</div>
+        
+        <div id="rotateHandle" class="absolute -top-6 left-1/2 -translate-x-1/2 w-8 h-8 bg-purple-500 rounded-full cursor-grab flex items-center justify-center text-white shadow-md border-2 border-white hover:bg-purple-400 hover:scale-110 transition-transform z-10 text-xs">🔄</div>
+        
+        <div id="resizeHandle" class="absolute -bottom-4 -right-4 w-8 h-8 bg-blue-500 rounded-full cursor-nwse-resize flex items-center justify-center text-white shadow-md border-2 border-white hover:bg-blue-400 hover:scale-110 transition-transform z-10">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707zm4.344-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707z"/></svg>
+        </div>
+    </div>
+
+    <!-- Temizleme Onay Modalı -->
+    <div id="confirmModal" class="fixed inset-0 z-[200] hidden flex items-center justify-center bg-black/70 backdrop-blur-sm transition-opacity">
+        <div class="bg-[#1b2735] border-2 border-red-500 p-6 md:p-8 rounded-3xl text-center max-w-sm w-full mx-4 shadow-[0_0_30px_rgba(239,68,68,0.3)]">
+            <h2 class="text-4xl mb-4">⚠️</h2>
+            <p class="text-lg md:text-xl text-white mb-8">Tüm tasarımı silmek istediğine emin misin?</p>
+            <div class="flex justify-center gap-4">
+                <button onclick="executeClear()" class="flex-1 px-4 py-3 bg-red-500 hover:bg-red-400 text-white font-bold rounded-xl transition-transform hover:scale-105">Evet, Sil</button>
+                <button onclick="closeConfirmModal()" class="flex-1 px-4 py-3 bg-gray-500 hover:bg-gray-400 text-white font-bold rounded-xl transition-transform hover:scale-105">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('container');
+        const brushSizeInput = document.getElementById('brushSize');
+        
+        // Katman Sistemi: Çizimler için ayrı, yerleşmiş parçalar için ayrı veri tutacağız
+        const offCanvas = document.createElement('canvas');
+        const offCtx = offCanvas.getContext('2d');
+        let placedStickers = []; // { emoji, x, y, size }
+
+        const stickerEditor = document.getElementById('stickerEditor');
+        const stickerEditorContent = document.getElementById('stickerEditorContent');
+        const resizeHandle = document.getElementById('resizeHandle');
+        const stampHandle = document.getElementById('stampHandle');
+        const cancelHandle = document.getElementById('cancelHandle');
+        const moveHandle = document.getElementById('moveHandle');
+        const rotateHandle = document.getElementById('rotateHandle');
+        
+        let drawing = false;
+        let currentTool = 'pencil'; // 'pencil', 'eraser', 'select', 'sticker'
+        let currentColor = '#ffffff';
+        let currentSticker = null;
+        let history = [];
+
+        // Sticker Editörü Değişkenleri
+        let isEditingSticker = false;
+        let stickerX = 0;
+        let stickerY = 0;
+        let stickerFontSize = 60;
+        let stickerRotation = 0;
+        let isDraggingSticker = false;
+        let isResizingSticker = false;
+        let isRotatingSticker = false;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+
+        // Parça SVG'leri
+        const parts = [
+            { id: 'wing1', emoji: '🔺', label: 'Kanat 1' },
+            { id: 'wing2', emoji: '◀️', label: 'Kanat 2' },
+            { id: 'engine1', emoji: '⚙️', label: 'Motor' },
+            { id: 'glass1', emoji: '🪟', label: 'Pencere' },
+            { id: 'glass2', emoji: '👁️', label: 'Gözlem' },
+            { id: 'antenna', emoji: '📡', label: 'Anten' },
+            { id: 'laser', emoji: '⚡', label: 'Lazer' },
+            { id: 'shield', emoji: '🛡️', label: 'Kalkan' },
+            { id: 'battery', emoji: '🔋', label: 'Enerji' }
+        ];
+
+        window.onload = () => {
+            resizeCanvas();
+            initParts();
+            setTimeout(saveState, 200);
+        };
+
+        window.onresize = resizeCanvas;
+
+        function resizeCanvas() {
+            // Mevcut çizimleri korumak için yedeğe alıyoruz
+            const oldImage = offCanvas.toDataURL();
+            
+            canvas.width = window.innerWidth * 0.8;
+            canvas.height = window.innerHeight * 0.8;
+            offCanvas.width = canvas.width;
+            offCanvas.height = canvas.height;
+
+            const img = new Image();
+            img.src = oldImage;
+            img.onload = () => {
+                offCtx.drawImage(img, 0, 0);
+                render(); // Ekrana çizimleri ve parçaları yeniden bas
+            };
+        }
+
+        // Ana Çizim Fonksiyonu (Katmanları birleştirir)
+        function render() {
+            // Ana canvası temizle
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 1. Önce arka plandaki kalem çizimlerini ekle
+            ctx.drawImage(offCanvas, 0, 0);
+            
+            // 2. Üzerine onaylanmış parçaları ekle
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            placedStickers.forEach(s => {
+                ctx.save();
+                ctx.translate(s.x, s.y);
+                ctx.rotate(s.rotation || 0);
+                ctx.font = `${s.size}px serif`;
+                ctx.fillText(s.emoji, 0, 0);
+                ctx.restore();
+            });
+        }
+
+        function initParts() {
+            const list = document.getElementById('partsList');
+            parts.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'part-item text-2xl text-center flex flex-col items-center';
+                div.innerHTML = `<span>${p.emoji}</span><span class="text-[10px] md:text-xs">${p.label}</span>`;
+                div.onclick = () => setSticker(p.emoji);
+                list.appendChild(div);
+            });
+        }
+
+        // Çizim & Seçim Olayları
+        canvas.addEventListener('mousedown', startInteraction);
+        canvas.addEventListener('mousemove', draw);
+        window.addEventListener('mouseup', stopInteraction); // Pencere dışına çıkılırsa diye window
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startInteraction(e.touches[0]); }, {passive: false});
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); draw(e.touches[0]); }, {passive: false});
+        window.addEventListener('touchend', stopInteraction);
+
+        // Gerçek Koordinat Hesaplayıcı (CSS Scale oranını düzeltir)
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            return {
+                x: (e.clientX - rect.left) * scaleX,
+                y: (e.clientY - rect.top) * scaleY
+            };
+        }
+
+        function startInteraction(e) {
+            if (isEditingSticker) return; // Editör açıkken müdahale edilemez
+            
+            if (currentTool === 'sticker') {
+                placeSticker(e);
+                return;
+            }
+
+            const { x, y } = getMousePos(e);
+
+            // SEÇ / TAŞI ARACI AKTİFSE
+            if (currentTool === 'select') {
+                // Parçaları en üsttekinden (son eklenenden) başlayarak kontrol et
+                for (let i = placedStickers.length - 1; i >= 0; i--) {
+                    const s = placedStickers[i];
+                    const halfW = s.size * 0.6; // Yaklaşık çarpışma kutusu
+                    const halfH = s.size * 0.6;
+                    
+                    if (x >= s.x - halfW && x <= s.x + halfW && y >= s.y - halfH && y <= s.y + halfH) {
+                        // Parçayı yerleşik listeden söküp al!
+                        const picked = placedStickers.splice(i, 1)[0];
+                        render(); // Ana ekrandan kaybolması için yeniden çiz
+
+                        // Canvas koordinatlarını ekran (div) koordinatlarına çevir
+                        const rect = canvas.getBoundingClientRect();
+                        const scaleX = rect.width / canvas.width;
+                        const scaleY = rect.height / canvas.height;
+
+                        stickerX = (picked.x / scaleX) + rect.left;
+                        stickerY = (picked.y / scaleY) + rect.top;
+                        stickerFontSize = picked.size / scaleX;
+                        stickerRotation = picked.rotation || 0;
+
+                        currentSticker = picked.emoji;
+                        isEditingSticker = true;
+                        stickerEditor.classList.remove('hidden');
+                        stickerEditorContent.innerText = currentSticker;
+                        stickerEditorContent.style.fontSize = `${stickerFontSize}px`;
+                        updateStickerTransform();
+                        
+                        showMessage("Parça seçildi! Düzenleyebilirsin.");
+                        return; // Başka parça arama
+                    }
+                }
+                return; // Parçaya tıklamadıysa hiçbir şey yapma
+            }
+
+            // KALEM VEYA SİLGİ AKTİFSE (Arkaya Çizim Yap)
+            drawing = true;
+            offCtx.beginPath();
+            offCtx.moveTo(x, y);
+        }
+
+        function draw(e) {
+            if (!drawing || currentTool === 'sticker' || currentTool === 'select') return;
+            const { x, y } = getMousePos(e);
+            
+            offCtx.lineWidth = brushSizeInput.value;
+            offCtx.lineCap = 'round';
+            offCtx.lineJoin = 'round';
+            
+            if (currentTool === 'pencil') {
+                offCtx.globalCompositeOperation = 'source-over';
+                offCtx.strokeStyle = currentColor;
+            } else if (currentTool === 'eraser') {
+                offCtx.globalCompositeOperation = 'destination-out';
+            }
+            
+            offCtx.lineTo(x, y);
+            offCtx.stroke();
+            
+            render(); // Arka plandaki çizimi anında ön ekrana yansıt
+        }
+
+        function stopInteraction() {
+            if(drawing) {
+                drawing = false;
+                saveState();
+            }
+        }
+
+        function updateStickerTransform() {
+            stickerEditor.style.left = `${stickerX}px`;
+            stickerEditor.style.top = `${stickerY}px`;
+            stickerEditorContent.style.transform = `rotate(${stickerRotation}rad)`;
+        }
+
+        // --- Sticker Editörü Sürükle / Bırak / Boyutlandır / Döndür ---
+        moveHandle.addEventListener('mousedown', (e) => {
+            isDraggingSticker = true;
+            dragOffsetX = e.clientX - stickerX;
+            dragOffsetY = e.clientY - stickerY;
+            e.stopPropagation();
+        });
+        moveHandle.addEventListener('touchstart', (e) => {
+            isDraggingSticker = true;
+            dragOffsetX = e.touches[0].clientX - stickerX;
+            dragOffsetY = e.touches[0].clientY - stickerY;
+            e.stopPropagation();
+        }, {passive: false});
+
+        resizeHandle.addEventListener('mousedown', (e) => {
+            isResizingSticker = true;
+            e.stopPropagation();
+            e.preventDefault();
+        });
+        resizeHandle.addEventListener('touchstart', (e) => {
+            isResizingSticker = true;
+            e.stopPropagation();
+            e.preventDefault();
+        }, {passive: false});
+
+        rotateHandle.addEventListener('mousedown', (e) => {
+            isRotatingSticker = true;
+            e.stopPropagation();
+            e.preventDefault();
+        });
+        rotateHandle.addEventListener('touchstart', (e) => {
+            isRotatingSticker = true;
+            e.stopPropagation();
+            e.preventDefault();
+        }, {passive: false});
+
+        window.addEventListener('mousemove', handleStickerMove);
+        window.addEventListener('touchmove', (e) => {
+            if(isDraggingSticker || isResizingSticker || isRotatingSticker) {
+                e.preventDefault();
+                handleStickerMove(e.touches[0]);
+            }
+        }, {passive: false});
+
+        window.addEventListener('mouseup', stopStickerInteraction);
+        window.addEventListener('touchend', stopStickerInteraction);
+
+        function handleStickerMove(e) {
+            if (isDraggingSticker) {
+                stickerX = e.clientX - dragOffsetX;
+                stickerY = e.clientY - dragOffsetY;
+                updateStickerTransform();
+            } else if (isResizingSticker) {
+                const dx = e.clientX - stickerX;
+                const dy = e.clientY - stickerY;
+                const distance = Math.sqrt(dx*dx + dy*dy);
+                
+                stickerFontSize = distance * 1.2;
+                if(stickerFontSize < 20) stickerFontSize = 20;
+                if(stickerFontSize > 400) stickerFontSize = 400;
+                
+                stickerEditorContent.style.fontSize = `${stickerFontSize}px`;
+            } else if (isRotatingSticker) {
+                const rect = stickerEditor.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const dx = e.clientX - centerX;
+                const dy = e.clientY - centerY;
+                stickerRotation = Math.atan2(dy, dx) + Math.PI / 2;
+                updateStickerTransform();
+            }
+        }
+
+        function stopStickerInteraction() {
+            isDraggingSticker = false;
+            isResizingSticker = false;
+            isRotatingSticker = false;
+        }
+
+        stampHandle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            
+            // Ekran koordinatlarını Canvas koordinatlarına çevirip kaydediyoruz
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+
+            const canvasX = (stickerX - rect.left) * scaleX;
+            const canvasY = (stickerY - rect.top) * scaleY;
+            const canvasSize = stickerFontSize * scaleX;
+
+            placedStickers.push({
+                emoji: currentSticker,
+                x: canvasX,
+                y: canvasY,
+                size: canvasSize,
+                rotation: stickerRotation
+            });
+            
+            saveState();
+            isEditingSticker = false;
+            stickerEditor.classList.add('hidden');
+            render();
+        });
+
+        cancelHandle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            // Parçayı iptal et/sil (diziye ekleme)
+            isEditingSticker = false;
+            stickerEditor.classList.add('hidden');
+            saveState(); // Sildiysek durumu kaydet
+        });
+
+        // Araç Yönetimi
+        function setTool(tool) {
+            if(isEditingSticker) {
+                // Başka bir araç seçilirse açık olan parçayı iptal et
+                isEditingSticker = false;
+                stickerEditor.classList.add('hidden');
+            }
+            currentTool = tool;
+            currentSticker = null;
+            document.querySelectorAll('aside button').forEach(b => b.classList.remove('bg-white/40'));
+            
+            if(tool === 'pencil') document.getElementById('btnPencil').classList.add('bg-white/40');
+            if(tool === 'eraser') document.getElementById('btnEraser').classList.add('bg-white/40');
+            if(tool === 'select') document.getElementById('btnSelect').classList.add('bg-white/40');
+            
+            if(tool === 'pencil') showMessage("Çizim zamanı!");
+            else if(tool === 'eraser') showMessage("Hataları silelim.");
+            else if(tool === 'select') showMessage("Parçaları seçip düzenleyebilirsin.");
+        }
+
+        function setColor(color, el) {
+            currentColor = color;
+            document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+            el.classList.add('active');
+            setTool('pencil');
+        }
+
+        function setSticker(emoji) {
+            currentTool = 'sticker';
+            currentSticker = emoji;
+            document.querySelectorAll('aside button').forEach(b => b.classList.remove('bg-white/40'));
+            
+            if (isEditingSticker) {
+                stickerEditorContent.innerText = emoji;
+            } else {
+                showMessage("Ekranda bir yere tıkla ve yerleştir!");
+            }
+        }
+
+        function placeSticker(e) {
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+            
+            isEditingSticker = true;
+            stickerEditor.classList.remove('hidden');
+            stickerEditorContent.innerText = currentSticker;
+            
+            stickerFontSize = parseInt(document.getElementById('stickerSize').value);
+            stickerRotation = 0; // Yeni parçada döndürmeyi sıfırla
+            stickerEditorContent.style.fontSize = `${stickerFontSize}px`;
+            
+            stickerX = clientX;
+            stickerY = clientY;
+            updateStickerTransform();
+            
+            showMessage("Parçayı taşı, döndür (🔄), boyutlandır ve ✔️ ile mühürle!");
+        }
+
+        // Arka Plan Değişimi
+        function changeBg(type) {
+            const bg = document.getElementById('spaceBg');
+            const gradients = {
+                space: 'radial-gradient(circle at center, #1b2735 0%, #090a0f 100%)',
+                earth: 'linear-gradient(to bottom, #1e3a8a 0%, #60a5fa 100%)',
+                mars: 'linear-gradient(to bottom, #450a0a 0%, #991b1b 100%)',
+                saturn: 'linear-gradient(to bottom, #2d1a0a 0%, #7c2d12 100%)'
+            };
+            bg.style.backgroundImage = gradients[type];
+            showMessage(`${type.charAt(0).toUpperCase() + type.slice(1)} bölgesine geçildi!`);
+        }
+
+        // State (Tarihçe) Yönetimi
+        function saveState() {
+            if (history.length > 20) history.shift();
+            // Hem çizimleri hem de nesne dizisini kaydediyoruz
+            history.push({
+                image: offCanvas.toDataURL(),
+                stickers: JSON.parse(JSON.stringify(placedStickers))
+            });
+        }
+
+        function undo() {
+            if (history.length > 1) {
+                history.pop();
+                const state = history[history.length - 1];
+                const img = new Image();
+                img.src = state.image;
+                img.onload = () => {
+                    offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
+                    offCtx.drawImage(img, 0, 0);
+                    // Dizi durumunu da geri yükle
+                    placedStickers = JSON.parse(JSON.stringify(state.stickers));
+                    render();
+                };
+            }
+        }
+
+        function clearCanvas() {
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+        }
+
+        function executeClear() {
+            offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
+            placedStickers = [];
+            render();
+            saveState();
+            closeConfirmModal();
+            showMessage("Temiz bir sayfa açıldı!");
+        }
+
+        function startActivity() {
+            const screen = document.getElementById('startScreen');
+            screen.style.opacity = '0';
+            setTimeout(() => {
+                screen.style.display = 'none';
+                showMessage("Hoş geldin Kaptan! Hayalindeki gemiyi çizmeye başla.");
+            }, 500);
+        }
+
+        function flyShip() {
+            const canvasEl = document.getElementById('mainCanvas');
+            canvasEl.classList.add('fly-away');
+            showMessage("3... 2... 1... Uzaya Fırlatıldı! 🚀");
+            
+            setTimeout(() => {
+                canvasEl.classList.remove('fly-away');
+                offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
+                placedStickers = [];
+                render();
+                history = [];
+                saveState();
+                showMessage("Görev başarılı! Gemi yörüngeye oturdu. Yeni bir tasarıma başlayabilirsin.");
+            }, 3000);
+        }
+
+        function showMessage(text) {
+            const box = document.getElementById('messageBox');
+            box.innerText = text;
+            box.style.transform = 'translateX(-50%) scale(1)';
+            setTimeout(() => {
+                box.style.transform = 'translateX(-50%) scale(0)';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
